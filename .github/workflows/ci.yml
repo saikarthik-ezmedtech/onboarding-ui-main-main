@@ -1,0 +1,104 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20.x'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build project
+      run: npm run build
+      env:
+        NODE_ENV: production
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: dist
+        path: dist
+        retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20.x'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build project
+      run: npm run build
+      env:
+        NODE_ENV: production
+        VITE_API_URL: ${{ secrets.VITE_API_URL }}
+
+    - name: Deploy to production
+      run: |
+        echo "Build completed successfully!"
+        echo "Build artifacts are in the 'dist' directory"
+        echo "Configure your deployment step here based on your hosting provider"
+        echo ""
+        echo "Examples:"
+        echo "- For AWS S3: Use aws-cli to sync dist/ to S3 bucket"
+        echo "- For Vercel: Use vercel CLI"
+        echo "- For Netlify: Use netlify CLI"
+        echo "- For GitHub Pages: Use peaceiris/actions-gh-pages"
+        echo "- For custom server: Use rsync or scp to deploy dist/"
+
+    # Example: Uncomment and configure for your deployment target
+    # 
+    # For AWS S3 + CloudFront:
+    # - name: Configure AWS credentials
+    #   uses: aws-actions/configure-aws-credentials@v4
+    #   with:
+    #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+    #     aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    #     aws-region: us-east-1
+    #
+    # - name: Deploy to S3
+    #   run: aws s3 sync dist/ s3://${{ secrets.S3_BUCKET_NAME }} --delete
+    #
+    # - name: Invalidate CloudFront cache
+    #   run: aws cloudfront create-invalidation --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"
+    #
+    # For Vercel:
+    # - name: Install Vercel CLI
+    #   run: npm install --global vercel@latest
+    #
+    # - name: Deploy to Vercel
+    #   run: vercel --prod --token ${{ secrets.VERCEL_TOKEN }}
+    #
+    # For Netlify:
+    # - name: Install Netlify CLI
+    #   run: npm install --global netlify-cli
+    #
+    # - name: Deploy to Netlify
+    #   run: netlify deploy --prod --dir=dist --auth=${{ secrets.NETLIFY_AUTH_TOKEN }} --site=${{ secrets.NETLIFY_SITE_ID }}
